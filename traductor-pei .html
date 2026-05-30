@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Traductor ES↔EN</title>
+<meta name="application-name" content="Traductor PEI">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Traductor">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:    #0d1117;
+  --s1:    #161b22;
+  --s2:    #1c2333;
+  --s3:    #21262d;
+  --bdr:   #30363d;
+  --es:    #f7931a;
+  --en:    #3fb950;
+  --text:  #e6edf3;
+  --muted: #7d8590;
+  --acc:   #58a6ff;
+  --red:   #f85149;
+  --r:     14px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body {
+  background:var(--bg); color:var(--text);
+  font-family:'Outfit',sans-serif;
+  min-height:100vh; display:flex; flex-direction:column; align-items:center;
+  padding:16px 14px 48px;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 15% 0%, rgba(247,147,26,.07) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 85% 100%, rgba(63,185,80,.06) 0%, transparent 60%);
+}
+.wrap { width:100%; max-width:520px; }
+
+/* HEADER */
+.header { text-align:center; margin-bottom:18px; animation:slideDown .5s ease; }
+h1 { font-size:30px; font-weight:900; letter-spacing:-1px; margin-bottom:4px; }
+.h1-es { color:var(--es); }
+.h1-sep { color:var(--muted); font-weight:300; }
+.h1-en { color:var(--en); }
+.subtitle { font-size:11px; color:var(--muted); letter-spacing:.5px; }
+
+/* STATUS BAR */
+.status-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--s1); border:1px solid var(--bdr);
+  border-radius:10px; padding:9px 14px; margin-bottom:12px;
+  animation:fadeUp .5s ease .05s both;
+}
+.status-left { display:flex; align-items:center; gap:8px; }
+.status-dot { width:8px; height:8px; border-radius:50%; background:var(--muted); flex-shrink:0; }
+.status-dot.online  { background:var(--en); box-shadow:0 0 8px var(--en); }
+.status-dot.loading { background:#e3b341; box-shadow:0 0 8px #e3b341; animation:pulse .8s infinite; }
+.status-dot.error   { background:var(--red); box-shadow:0 0 8px var(--red); }
+.status-txt { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); }
+.status-api { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--muted); opacity:.6; }
+
+/* LANG BAR */
+.lang-bar {
+  display:flex; align-items:center; gap:8px;
+  background:var(--s1); border:1px solid var(--bdr);
+  border-radius:var(--r); padding:6px; margin-bottom:12px;
+  animation:fadeUp .5s ease .1s both;
+}
+.lang-btn {
+  flex:1; padding:11px 8px; border-radius:10px; border:none;
+  cursor:pointer; font-family:'Outfit',sans-serif;
+  font-size:14px; font-weight:700; transition:all .2s;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.lang-btn.es { background:rgba(247,147,26,.12); color:var(--es); }
+.lang-btn.en { background:rgba(63,185,80,.12);  color:var(--en); }
+.lang-btn.active.es { background:var(--es); color:#000; box-shadow:0 4px 16px rgba(247,147,26,.35); }
+.lang-btn.active.en { background:var(--en); color:#000; box-shadow:0 4px 16px rgba(63,185,80,.35); }
+.swap-btn {
+  width:38px; height:38px; border-radius:9px; border:1px solid var(--bdr);
+  background:var(--s2); color:var(--muted); font-size:17px;
+  cursor:pointer; transition:all .25s; display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.swap-btn:hover { border-color:var(--acc); color:var(--acc); transform:rotate(180deg); }
+
+/* INPUT CARD */
+.input-card {
+  background:var(--s1); border:1px solid var(--bdr);
+  border-radius:var(--r); padding:14px; margin-bottom:12px;
+  animation:fadeUp .5s ease .15s both;
+}
+.textarea-wrap { position:relative; }
+textarea {
+  width:100%; background:var(--s2); border:1px solid var(--bdr);
+  color:var(--text); border-radius:10px; padding:13px 44px 13px 14px;
+  font-family:'Outfit',sans-serif; font-size:16px; line-height:1.55;
+  resize:none; min-height:80px; transition:border-color .2s;
+}
+textarea:focus { outline:none; border-color:var(--acc); }
+textarea::placeholder { color:var(--muted); }
+.clear-btn {
+  position:absolute; right:9px; top:9px;
+  width:28px; height:28px; border-radius:6px; border:none;
+  background:var(--s3); color:var(--muted); font-size:14px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:all .15s; opacity:0; pointer-events:none;
+}
+.clear-btn.show { opacity:1; pointer-events:all; }
+.clear-btn:hover { background:var(--bdr); color:var(--text); }
+
+.action-row { display:flex; gap:8px; margin-top:10px; }
+.btn-translate {
+  flex:1; padding:12px; border-radius:10px; border:none;
+  font-family:'Outfit',sans-serif; font-size:15px; font-weight:700;
+  cursor:pointer; transition:all .2s; letter-spacing:.3px;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.btn-translate.es-mode { background:var(--es); color:#000; }
+.btn-translate.en-mode { background:var(--en); color:#000; }
+.btn-translate:hover { filter:brightness(1.08); transform:translateY(-1px); }
+.btn-translate:active { transform:translateY(0); filter:brightness(.95); }
+.btn-translate:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+
+.btn-mic {
+  width:46px; height:46px; border-radius:10px; border:1px solid var(--bdr);
+  background:var(--s2); color:var(--muted); font-size:20px;
+  cursor:pointer; transition:all .2s; display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.btn-mic:hover { border-color:var(--acc); color:var(--acc); }
+.btn-mic.listening {
+  background:rgba(248,81,73,.15); border-color:var(--red);
+  color:var(--red); animation:pulse .7s infinite;
+}
+
+/* SPINNER en botón */
+.spinner {
+  width:16px; height:16px; border:2px solid rgba(0,0,0,.3);
+  border-top-color:#000; border-radius:50%; animation:spin .7s linear infinite;
+}
+
+/* RESULT CARD */
+.result-card {
+  background:var(--s1); border:1px solid var(--bdr);
+  border-radius:var(--r); padding:18px; margin-bottom:12px;
+  display:none;
+}
+.result-card.show { display:block; animation:fadeUp .3s ease; }
+.res-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.res-label { font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:3px; color:var(--muted); text-transform:uppercase; }
+.res-btns { display:flex; gap:6px; }
+.icon-btn {
+  width:32px; height:32px; border-radius:7px; border:1px solid var(--bdr);
+  background:var(--s2); color:var(--muted); font-size:14px;
+  cursor:pointer; transition:all .15s; display:flex; align-items:center; justify-content:center;
+}
+.icon-btn:hover { border-color:var(--acc); color:var(--acc); }
+.icon-btn.speaking { border-color:var(--en); color:var(--en); animation:pulse .7s infinite; }
+.res-text { font-size:22px; font-weight:600; line-height:1.45; color:var(--text); word-break:break-word; }
+.res-text.error-txt { font-size:14px; color:var(--red); font-weight:400; }
+.res-source { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--muted); margin-top:8px; opacity:.6; }
+
+/* FRASES RÁPIDAS */
+.phrases-card {
+  background:var(--s1); border:1px solid var(--bdr);
+  border-radius:var(--r); padding:14px; margin-bottom:12px;
+  animation:fadeUp .5s ease .2s both;
+}
+.section-label { font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:3px; color:var(--muted); text-transform:uppercase; margin-bottom:10px; }
+.phrase-tabs { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+.ptab {
+  background:var(--s2); border:1px solid var(--bdr); color:var(--muted);
+  padding:5px 12px; border-radius:20px; font-size:11px; font-weight:600;
+  cursor:pointer; transition:all .15s;
+}
+.ptab.active { border-color:var(--acc); color:var(--acc); background:rgba(88,166,255,.1); }
+.phrases-grid { display:flex; flex-direction:column; gap:1px; }
+.phrase-row {
+  padding:9px 10px; border-radius:8px; cursor:pointer;
+  transition:background .15s; display:flex; flex-direction:column; gap:3px;
+}
+.phrase-row:hover { background:var(--s2); }
+.p-es { font-size:13px; font-weight:600; color:var(--es); }
+.p-en { font-size:12px; color:var(--en); }
+
+/* TOAST */
+.toast {
+  position:fixed; bottom:20px; left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--s1); border:1px solid var(--bdr);
+  border-radius:10px; padding:10px 18px;
+  font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text);
+  z-index:100; transition:transform .3s cubic-bezier(.34,1.56,.64,1); white-space:nowrap;
+}
+.toast.show { transform:translateX(-50%) translateY(0); }
+.toast.ok  { border-color:var(--en); }
+.toast.err { border-color:var(--red); }
+
+@keyframes slideDown { from{opacity:0;transform:translateY(-14px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeUp    { from{opacity:0;transform:translateY(12px)}  to{opacity:1;transform:translateY(0)} }
+@keyframes pulse     { 0%,100%{opacity:1} 50%{opacity:.35} }
+@keyframes spin      { to{transform:rotate(360deg)} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HEADER -->
+<div class="header">
+  <h1><span class="h1-es">Español</span><span class="h1-sep"> / </span><span class="h1-en">English</span></h1>
+  <div class="subtitle">Traducción natural · Voz entrada y salida</div>
+</div>
+
+<!-- STATUS -->
+<div class="status-bar">
+  <div class="status-left">
+    <div class="status-dot" id="s-dot"></div>
+    <span class="status-txt" id="s-txt">Verificando conexión...</span>
+  </div>
+  <span class="status-api">MyMemory API · gratuita</span>
+</div>
+
+<!-- LANG -->
+<div class="lang-bar">
+  <button class="lang-btn es active" id="btn-es" onclick="setLang('es')">
+    🇨🇴 Español → English
+  </button>
+  <button class="swap-btn" onclick="swapLang()">⇄</button>
+  <button class="lang-btn en" id="btn-en" onclick="setLang('en')">
+    🇺🇸 English → Español
+  </button>
+</div>
+
+<!-- INPUT -->
+<div class="input-card">
+  <div class="textarea-wrap">
+    <textarea id="txt-in" rows="3"
+      placeholder="Escribe cualquier texto, frase o palabra..."
+      oninput="onInput()"></textarea>
+    <button class="clear-btn" id="clear-btn" onclick="clearAll()">✕</button>
+  </div>
+  <div class="action-row">
+    <button class="btn-translate es-mode" id="btn-tr" onclick="traducir()">
+      🔍 Traducir
+    </button>
+    <button class="btn-mic" id="btn-mic" onclick="toggleMic()" title="Hablar">🎤</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="result-card" id="res-card">
+  <div class="res-header">
+    <div class="res-label" id="res-label">Traducción</div>
+    <div class="res-btns">
+      <button class="icon-btn" id="btn-copy" onclick="copiar()" title="Copiar">📋</button>
+      <button class="icon-btn" id="btn-speak" onclick="hablar()" title="Escuchar">🔊</button>
+    </div>
+  </div>
+  <div class="res-text" id="res-text"></div>
+  <div class="res-source" id="res-source"></div>
+</div>
+
+<!-- FRASES -->
+<div class="phrases-card">
+  <div class="section-label">💬 Frases rápidas</div>
+  <div class="phrase-tabs" id="phrase-tabs"></div>
+  <div class="phrases-grid" id="phrases-grid"></div>
+</div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  FRASES POR CATEGORÍA
+// ═══════════════════════════════════════════════════
+const FRASES = {
+  "✈️ Viajero": [
+    {es:"¿Dónde está la salida número 3?",        en:"Where is gate number 3?"},
+    {es:"¿A qué hora sale el vuelo?",              en:"What time does the flight depart?"},
+    {es:"¿Dónde recojo mi equipaje?",              en:"Where do I pick up my luggage?"},
+    {es:"Perdí mi maleta.",                        en:"I lost my suitcase."},
+    {es:"¿Cuánto cuesta el taxi al centro?",       en:"How much is a taxi to downtown?"},
+    {es:"Necesito un hotel económico.",            en:"I need an affordable hotel."},
+    {es:"¿Dónde está el baño?",                   en:"Where is the bathroom?"},
+    {es:"¿Acepta tarjeta de crédito?",             en:"Do you accept credit card?"},
+    {es:"¿Cuánto cuesta?",                         en:"How much does it cost?"},
+    {es:"Estoy perdido.",                          en:"I am lost."},
+    {es:"Llame a la policía, por favor.",          en:"Please call the police."},
+    {es:"Necesito un médico.",                     en:"I need a doctor."},
+  ],
+  "🏫 Aula": [
+    {es:"¿Puedes repetir, por favor?",            en:"Can you repeat that, please?"},
+    {es:"No entiendo.",                            en:"I don't understand."},
+    {es:"¿Cómo se dice ___ en inglés?",           en:"How do you say ___ in English?"},
+    {es:"Habla más despacio.",                     en:"Please speak more slowly."},
+    {es:"¿Puedo ir al baño?",                     en:"May I go to the bathroom?"},
+    {es:"Estoy listo.",                            en:"I am ready."},
+    {es:"No sé la respuesta.",                     en:"I don't know the answer."},
+    {es:"¿Cuál es la tarea?",                      en:"What is the homework?"},
+    {es:"¡Muy bien!",                              en:"Very good!"},
+    {es:"¿En qué página estamos?",                 en:"What page are we on?"},
+  ],
+  "🍽️ Restaurante": [
+    {es:"Una mesa para dos, por favor.",           en:"A table for two, please."},
+    {es:"¿Qué recomienda?",                        en:"What do you recommend?"},
+    {es:"Soy alérgico al maní.",                   en:"I am allergic to peanuts."},
+    {es:"Sin gluten, por favor.",                  en:"Gluten-free, please."},
+    {es:"La cuenta, por favor.",                   en:"The bill, please."},
+    {es:"Está delicioso.",                         en:"It is delicious."},
+    {es:"¿Incluye el servicio?",                   en:"Is the tip included?"},
+    {es:"Agua, por favor.",                        en:"Water, please."},
+  ],
+  "🏥 Emergencia": [
+    {es:"Necesito ayuda urgente.",                 en:"I need urgent help."},
+    {es:"Llame a una ambulancia.",                 en:"Call an ambulance."},
+    {es:"Me duele el pecho.",                      en:"My chest hurts."},
+    {es:"Soy diabético.",                          en:"I am diabetic."},
+    {es:"Tomo este medicamento.",                  en:"I take this medication."},
+    {es:"Me robaron.",                             en:"I was robbed."},
+    {es:"¿Dónde está el hospital más cercano?",   en:"Where is the nearest hospital?"},
+  ],
+};
+
+// ═══════════════════════════════════════════════════
+//  ESTADO
+// ═══════════════════════════════════════════════════
+let lang = 'es';          // 'es' = ES→EN, 'en' = EN→ES
+let recognition = null;
+let isSpeaking = false;
+let toastTimer;
+let activeCat = Object.keys(FRASES)[0];
+
+// ═══════════════════════════════════════════════════
+//  STATUS
+// ═══════════════════════════════════════════════════
+function setStatus(state, msg) {
+  const dot = document.getElementById('s-dot');
+  const txt = document.getElementById('s-txt');
+  dot.className = 'status-dot ' + state;
+  txt.textContent = msg;
+}
+
+async function checkOnline() {
+  try {
+    const r = await fetch('https://api.mymemory.translated.net/get?q=hola&langpair=es|en', {signal: AbortSignal.timeout(4000)});
+    if (r.ok) { setStatus('online','Online — traducción en tiempo real'); return true; }
+  } catch(e) {}
+  setStatus('error','Sin conexión — activa internet para traducir');
+  return false;
+}
+
+// ═══════════════════════════════════════════════════
+//  LANG
+// ═══════════════════════════════════════════════════
+function setLang(l) {
+  lang = l;
+  document.getElementById('btn-es').classList.toggle('active', l==='es');
+  document.getElementById('btn-en').classList.toggle('active', l==='en');
+  const tb = document.getElementById('btn-tr');
+  tb.className = 'btn-translate ' + (l==='es' ? 'es-mode' : 'en-mode');
+  document.getElementById('txt-in').placeholder =
+    l==='es' ? 'Escribe cualquier texto, frase o palabra...'
+             : 'Type any text, phrase or word...';
+  clearAll();
+  renderFrases();
+}
+
+function swapLang() { setLang(lang==='es' ? 'en' : 'es'); }
+
+// ═══════════════════════════════════════════════════
+//  INPUT
+// ═══════════════════════════════════════════════════
+function onInput() {
+  const v = document.getElementById('txt-in').value.trim();
+  document.getElementById('clear-btn').classList.toggle('show', v.length > 0);
+}
+
+function clearAll() {
+  document.getElementById('txt-in').value = '';
+  document.getElementById('clear-btn').classList.remove('show');
+  document.getElementById('res-card').classList.remove('show');
+  speechSynthesis.cancel();
+}
+
+// ═══════════════════════════════════════════════════
+//  TRADUCCIÓN — MyMemory API
+// ═══════════════════════════════════════════════════
+async function traducir() {
+  const texto = document.getElementById('txt-in').value.trim();
+  if (!texto) return;
+
+  const btn = document.getElementById('btn-tr');
+  btn.innerHTML = '<div class="spinner"></div> Traduciendo...';
+  btn.disabled = true;
+  setStatus('loading', 'Traduciendo...');
+
+  const pair = lang==='es' ? 'es|en' : 'en|es';
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(texto)}&langpair=${pair}`;
+
+  try {
+    const r = await fetch(url, {signal: AbortSignal.timeout(8000)});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+
+    const traduccion = data.responseData?.translatedText;
+    const match = data.responseData?.match ?? 0;
+
+    if (!traduccion || traduccion === texto) throw new Error('Sin traducción');
+
+    mostrarResultado(traduccion, match);
+    setStatus('online', 'Online — traducción en tiempo real');
+
+  } catch(e) {
+    mostrarError('Sin conexión o límite alcanzado. Activa internet e intenta de nuevo.');
+    setStatus('error', 'Error de conexión');
+  } finally {
+    btn.innerHTML = lang==='es' ? '🔍 Traducir' : '🔍 Translate';
+    btn.disabled = false;
+  }
+}
+
+function mostrarResultado(texto, match) {
+  const card = document.getElementById('res-card');
+  document.getElementById('res-label').textContent =
+    lang==='es' ? '🇺🇸 Traducción al inglés' : '🇨🇴 Traducción al español';
+  const el = document.getElementById('res-text');
+  el.textContent = texto;
+  el.className = 'res-text';
+  document.getElementById('res-source').textContent =
+    match === 1 ? '✓ Coincidencia exacta' : match > 0.7 ? '~ Alta confianza' : '~ Traducción aproximada';
+  card.classList.add('show');
+}
+
+function mostrarError(msg) {
+  const card = document.getElementById('res-card');
+  document.getElementById('res-label').textContent = 'Error';
+  const el = document.getElementById('res-text');
+  el.textContent = msg;
+  el.className = 'res-text error-txt';
+  document.getElementById('res-source').textContent = '';
+  card.classList.add('show');
+}
+
+// ═══════════════════════════════════════════════════
+//  VOZ ENTRADA — micrófono
+// ═══════════════════════════════════════════════════
+function toggleMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Micrófono no disponible en este navegador','err'); return; }
+
+  const btn = document.getElementById('btn-mic');
+
+  if (recognition) {
+    recognition.stop();
+    recognition = null;
+    btn.classList.remove('listening');
+    btn.textContent = '🎤';
+    return;
+  }
+
+  recognition = new SR();
+  recognition.lang = lang==='es' ? 'es-CO' : 'en-US';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  btn.classList.add('listening');
+  btn.textContent = '⏹';
+
+  recognition.onresult = e => {
+    const t = e.results[0][0].transcript;
+    document.getElementById('txt-in').value = t;
+    document.getElementById('clear-btn').classList.add('show');
+    recognition = null;
+    btn.classList.remove('listening');
+    btn.textContent = '🎤';
+    traducir();
+  };
+
+  recognition.onend = () => {
+    recognition = null;
+    btn.classList.remove('listening');
+    btn.textContent = '🎤';
+  };
+
+  recognition.onerror = err => {
+    recognition = null;
+    btn.classList.remove('listening');
+    btn.textContent = '🎤';
+    if (err.error !== 'no-speech') toast('Error de micrófono: ' + err.error, 'err');
+  };
+
+  recognition.start();
+}
+
+// ═══════════════════════════════════════════════════
+//  VOZ SALIDA — leer traducción
+// ═══════════════════════════════════════════════════
+function hablar() {
+  const texto = document.getElementById('res-text').textContent;
+  if (!texto || document.getElementById('res-text').classList.contains('error-txt')) return;
+
+  const btn = document.getElementById('btn-speak');
+
+  if (isSpeaking) {
+    speechSynthesis.cancel();
+    isSpeaking = false;
+    btn.classList.remove('speaking');
+    btn.textContent = '🔊';
+    return;
+  }
+
+  const utter = new SpeechSynthesisUtterance(texto);
+  utter.lang = lang==='es' ? 'en-US' : 'es-ES';
+  utter.rate = 0.88;
+  utter.pitch = 1;
+
+  // Intentar voz nativa de calidad
+  const voices = speechSynthesis.getVoices();
+  const preferred = voices.find(v =>
+    v.lang.startsWith(lang==='es' ? 'en' : 'es') && v.localService
+  ) || voices.find(v => v.lang.startsWith(lang==='es' ? 'en' : 'es'));
+  if (preferred) utter.voice = preferred;
+
+  btn.classList.add('speaking');
+  btn.textContent = '⏹';
+  isSpeaking = true;
+
+  utter.onend = utter.onerror = () => {
+    isSpeaking = false;
+    btn.classList.remove('speaking');
+    btn.textContent = '🔊';
+  };
+
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utter);
+}
+
+// ═══════════════════════════════════════════════════
+//  COPIAR
+// ═══════════════════════════════════════════════════
+function copiar() {
+  const t = document.getElementById('res-text').textContent;
+  navigator.clipboard?.writeText(t)
+    .then(() => toast('✅ Copiado al portapapeles', 'ok'))
+    .catch(() => toast('No se pudo copiar', 'err'));
+}
+
+// ═══════════════════════════════════════════════════
+//  FRASES
+// ═══════════════════════════════════════════════════
+function renderFrases() {
+  const cats = Object.keys(FRASES);
+  document.getElementById('phrase-tabs').innerHTML = cats.map(c =>
+    `<button class="ptab${c===activeCat?' active':''}" onclick="selCat('${c.replace(/'/g,"\\'")}')">${c}</button>`
+  ).join('');
+  renderPhrasesGrid();
+}
+
+function selCat(c) {
+  activeCat = c;
+  renderFrases();
+}
+
+function renderPhrasesGrid() {
+  const items = FRASES[activeCat] || [];
+  document.getElementById('phrases-grid').innerHTML = items.map(f => {
+    const query = lang==='es' ? f.es : f.en;
+    const sub   = lang==='es' ? f.en : f.es;
+    return `<div class="phrase-row" onclick="usarFrase('${query.replace(/'/g,"\\'")}')">
+      <span class="p-es">${query}</span>
+      <span class="p-en">${sub}</span>
+    </div>`;
+  }).join('');
+}
+
+function usarFrase(texto) {
+  document.getElementById('txt-in').value = texto;
+  document.getElementById('clear-btn').classList.add('show');
+  window.scrollTo({top:0, behavior:'smooth'});
+  traducir();
+}
+
+// ═══════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast ' + type + ' show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ═══════════════════════════════════════════════════
+//  ENTER para traducir
+// ═══════════════════════════════════════════════════
+document.getElementById('txt-in').addEventListener('keydown', e => {
+  if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); traducir(); }
+});
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+checkOnline();
+renderFrases();
+</script>
+</body>
+</html>
